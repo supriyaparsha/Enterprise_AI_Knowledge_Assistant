@@ -4,6 +4,10 @@ from pydantic import BaseModel, Field
 from functools import lru_cache
 
 from src.rag_pipeline import get_rag_chain
+import logging
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Enterprise AI Knowledge Assistant API",
@@ -65,7 +69,10 @@ def ask_question(request: QuestionRequest):
         }
 
     except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Question answering failed: {str(e)}"
-        )
+        logger.exception("RAG pipeline failed while processing question")
+
+    raise HTTPException(
+        status_code=500,
+        detail=f"RAG pipeline error: {str(e)}"
+    )
+        
