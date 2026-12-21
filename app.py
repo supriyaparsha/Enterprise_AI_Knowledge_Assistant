@@ -8,9 +8,7 @@ st.set_page_config(
     page_title="Enterprise AI Knowledge Assistant",
     page_icon="📚",
     layout="wide"
-)
-
-# FastAPI URL
+)# FastAPI URL
 API_URL = os.getenv(
     "API_URL",
     "http://127.0.0.1:8000"
