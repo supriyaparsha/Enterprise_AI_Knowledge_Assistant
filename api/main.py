@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from src.rag_pipeline import get_rag_chain
+print("### DEPLOYMENT CHECK: API VERSION 2 ###")
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
