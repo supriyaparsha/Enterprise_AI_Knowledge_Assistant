@@ -1,0 +1,8 @@
+myenv/
+venv/
+__pycache__/
+.env
+.streamlit/secrets.toml
+chroma_db/
+*.db
+*.sqlite3

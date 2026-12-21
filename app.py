@@ -1,6 +1,20 @@
 
 import streamlit as st
 import os
+import requests
+
+API_URL = os.getenv(
+    "API_URL",
+    "http://127.0.0.1:8000"
+).rstrip("/") + "/ask"
+response = requests.post(
+    API_URL,
+    json={"question": user_question},
+    timeout=120
+)
+
+response.raise_for_status()
+answer = response.json()["answer"]
 
 from src.document_loader import load_pdf_documents
 from src.text_splitter import split_documents
