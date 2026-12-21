@@ -29,18 +29,15 @@ def health():
     return {"status": "healthy"}
 
 
-
 @app.post("/ask")
 def ask_question(request: QuestionRequest):
     try:
         logger.info("Received question: %s", request.question)
 
         chain = get_rag_chain()
-
         logger.info("RAG chain loaded successfully")
 
         result = chain.invoke(request.question)
-
         logger.info("RAG chain executed successfully")
 
         if isinstance(result, dict):
