@@ -1,137 +1,103 @@
 
-import streamlit as st
 import os
 import requests
+import streamlit as st
 
-API_URL = os.getenv(
-    "API_URL",
-    "http://127.0.0.1:8000"
-).rstrip("/") + "/ask"
-response = requests.post(
-    API_URL,
-    json={"question": user_question},
-    timeout=120
-)
-
-response.raise_for_status()
-answer = response.json()["answer"]
-
-from src.document_loader import load_pdf_documents
-from src.text_splitter import split_documents
-from src.vector_store import create_vector_database
-from src.rag_pipeline import ask_question
-
+# Page configuration
 st.set_page_config(
     page_title="Enterprise AI Knowledge Assistant",
     page_icon="📚",
     layout="wide"
 )
 
-st.title("📚 Enterprise AI Knowledge Assistant")
+# FastAPI URL
+API_URL = os.getenv(
+    "API_URL",
+    "http://127.0.0.1:8000"
+).rstrip("/") + "/ask"
 
-st.write(
-    "Upload company documents and ask questions "
-    "using an AI-powered RAG system."
-)
+# Sidebar
+with st.sidebar:
+    st.title("📚 Knowledge Assistant")
+    st.write("AI-powered document question answering.")
+    st.divider()
 
-PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
-DOCUMENT_FOLDER = os.path.join(
-    PROJECT_DIR, "data", "documents"
-)
+    st.subheader("Technology Stack")
+    st.write("""
+    - Python
+    - Streamlit
+    - FastAPI
+    - LangChain
+    - ChromaDB
+    - Ollama
+    - Llama 3.2:3B
+    """)
 
-os.makedirs(DOCUMENT_FOLDER, exist_ok=True)
+    if st.button("Clear Chat"):
+        st.session_state.messages = []
+        st.rerun()
 
-# Document upload
-st.subheader("Upload Company Documents")
+# Main heading
+st.title("Enterprise AI Knowledge Assistant")
+st.caption("Ask questions about your uploaded documents.")
 
-uploaded_files = st.file_uploader(
-    "Upload PDF Documents",
-    type=["pdf"],
-    accept_multiple_files=True
-)
+# Initialize chat history
+if "messages" not in st.session_state:
+    st.session_state.messages = []
 
-if st.button("Process Documents", type="primary"):
+# Display previous messages
+for message in st.session_state.messages:
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
 
-    if not uploaded_files:
-        st.warning("Please upload PDF documents.")
+# Get user question
+user_question = st.chat_input("Ask a question about your documents...")
 
-    else:
+# Process question only after user submits it
+if user_question:
 
-        try:
-            with st.spinner("Processing documents..."):
+    st.session_state.messages.append({
+        "role": "user",
+        "content": user_question
+    })
 
-                # Save uploaded PDFs
-                for uploaded_file in uploaded_files:
+    with st.chat_message("user"):
+        st.markdown(user_question)
 
-                    file_path = os.path.join(
-                        DOCUMENT_FOLDER,
-                        os.path.basename(uploaded_file.name)
-                    )
+    with st.chat_message("assistant"):
 
-                    with open(file_path, "wb") as f:
-                        f.write(uploaded_file.getbuffer())
+        with st.spinner("Searching documents and generating answer..."):
 
-                # Load PDFs
-                documents = load_pdf_documents(
-                    DOCUMENT_FOLDER
+            try:
+                response = requests.post(
+                    API_URL,
+                    json={"question": user_question},
+                    timeout=120
                 )
 
-                if not documents:
-                    st.error("No readable PDF content found.")
-                    st.stop()
+                response.raise_for_status()
 
-                # Split documents
-                chunks = split_documents(documents)
+                data = response.json()
+                answer = data.get(
+                    "answer",
+                    "No answer received from the backend."
+                )
 
-                if not chunks:
-                    st.error("No document chunks generated.")
-                    st.stop()
+            except requests.exceptions.ConnectionError:
+                answer = "Cannot connect to the backend. Please check your API server."
 
-                # Create vector database
-                create_vector_database(chunks)
+            except requests.exceptions.Timeout:
+                answer = "Request timed out. Please try again."
 
-                st.session_state["documents_processed"] = True
+            except requests.exceptions.RequestException as e:
+                answer = f"API error: {str(e)}"
 
-            st.success(
-                f"Successfully processed {len(chunks)} chunks!"
-            )
+            except ValueError:
+                answer = "Invalid response received from the backend."
 
-        except Exception as e:
-            st.error(f"Document processing failed: {e}")
+        st.markdown(answer)
 
-
-st.divider()
-
-# Question answering
-st.subheader("💬 Ask Your Documents")
-
-question = st.text_input(
-    "Enter your question"
-)
-
-if st.button("Generate Answer"):
-
-    if not question.strip():
-        st.warning("Please enter a question.")
-
-    else:
-
-        try:
-            with st.spinner("Searching documents and generating answer..."):
-
-                result = ask_question(question)
-
-            st.markdown("### AI Answer")
-            st.write(result["answer"])
-
-            st.markdown("### Sources")
-
-            for source in result["sources"]:
-
-                with st.expander(
-                    f"{source['document']} | Page {source['page']}"
-                ):
-                    st.write(source["content"])
-
-        except Exception as e:
-            st.error(f"Answer generation failed: {e}")
+    st.session_state.messages.append({
+        "role": "assistant",
+        "content": answer
+    })
