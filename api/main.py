@@ -29,6 +29,7 @@ def health():
     return {"status": "healthy"}
 
 
+
 @app.post("/ask")
 def ask_question(request: QuestionRequest):
     try:
@@ -61,5 +62,5 @@ def ask_question(request: QuestionRequest):
 
         raise HTTPException(
             status_code=500,
-            detail=f"{type(e).__name__}: {str(e)}"
-        )
+            detail=f"RAG pipeline error: {type(e).__name__}: {str(e)}"
+        ) from e
